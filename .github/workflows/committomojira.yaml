@@ -1,0 +1,30 @@
+name: CommitToMojira
+on:
+  workflow_dispatch:
+  push:
+    paths: ['Bugs/*.md']
+jobs:
+  scan-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 扫描未提交条目
+        id: scan
+        run: |
+          TODO=$(grep -L "标签: commit" Bugs/*.md || true)
+          echo "todo=$TODO" >> "$GITHUB_OUTPUT"
+      - name: 检查捐赠号
+        id: auth
+        run: |
+          if [ -z "${{ secrets.MOJIRA_TOKEN }}" ]; then
+            echo "has_token=false" >> "$GITHUB_OUTPUT"
+            echo "无捐赠号，仅扫描不提交"
+          else
+            echo "has_token=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 扫 Mojira 内容比对（占位）
+        if: steps.auth.outputs.has_token == 'true'
+        run: echo "按 触发版本+现象关键词+复现步骤 近似匹配；命中补 Mojira-ID，未命中进提单"
+      - name: 人工确认后提交（默认 dry-run）
+        if: steps.auth.outputs.has_token == 'true'
+        run: echo "人工 gate：确认后调 Mojira API 建单，回写 标签:commit + Mojira-ID"
